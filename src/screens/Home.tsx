@@ -1,0 +1,33 @@
+import { useState } from 'react'
+import { money, sum, today, useDb } from '../store'
+import { Bars, Calendar, Card, MonthNav, go } from '../ui'
+
+export default function Home() {
+  const { list } = useDb()
+  const [month, setMonth] = useState(today().slice(0, 7))
+  const days = list('day').filter((d) => d.date.startsWith(month)).sort((a, b) => a.date.localeCompare(b.date))
+  const sales = list('sale')
+  const tot = (id: string) => sum(sales.filter((s) => s.dayId === id), (s) => s.total)
+  const income = sum(days, (d) => tot(d.id))
+  const spent = sum(list('expense').filter((e) => e.date.startsWith(month)), (e) => e.amount)
+  const open = list('day').find((d) => !d.closed)
+  const marked = Object.fromEntries(days.map((d) => [d.date, tot(d.id)]))
+  return (
+    <div className="page home">
+      <h1 className="hero">Nini Nook</h1>
+      <button className="primary xl" onClick={() => go(open ? `/vender/${open.id}` : '/iniciar')}>
+        {open ? 'Seguir vendiendo' : 'Iniciar ventas'}
+      </button>
+      <MonthNav month={month} onChange={setMonth} />
+      <div className="stats">
+        <div><small>Ventas</small><b>{money(income)}</b></div>
+        <div><small>Gastos</small><b>{money(spent)}</b></div>
+        <div className="dark"><small>Ganancia</small><b>{money(income - spent)}</b></div>
+      </div>
+      <div className="two">
+        <Card title="Calendario"><Calendar month={month} marked={marked} onPick={(d) => go(`/detalle/${days.find((x) => x.date === d)!.id}?h=1`)} /></Card>
+        <Card title="Ventas por día"><Bars data={days.map((d) => ({ label: d.date.slice(8), a: tot(d.id) }))} /></Card>
+      </div>
+    </div>
+  )
+}
