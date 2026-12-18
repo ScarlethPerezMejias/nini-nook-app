@@ -15,6 +15,8 @@ export default function Home() {
   return (
     <div className="page home">
       <h1 className="hero">Nini Nook</h1>
+      <img className="ferret" src="/ferret.png" alt="" />
+      <img className="bow" src="/bow.png" alt="" />
       <button className="primary xl" onClick={() => go(open ? `/vender/${open.id}` : '/iniciar')}>
         {open ? 'Seguir vendiendo' : 'Iniciar ventas'}
       </button>

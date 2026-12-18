@@ -23,6 +23,7 @@ export function Page({ title, back: b, children, action }: { title?: string; bac
           {action ?? <span />}
         </header>
       )}
+      {title && <img className="bow" src="/bow.png" alt="" />}
       {children}
     </section>
   )

@@ -40,7 +40,7 @@ export function Iniciar() {
               onClick={() => setCrew(team.includes(w.id) ? team.filter((x) => x !== w.id) : [...team, w.id])}>{w.name}</button>)}</div>
           </Field>
         )}
-        {profile.budget0 === 0 && <p className="muted small">Tip: en Perfil puedes anotar los trabajadores, el presupuesto inicial y tus cuentas.</p>}
+        {!workers.length && !profile.accounts.length && <p className="muted small">Tip: en Perfil puedes anotar a los trabajadores y tus cuentas para transferir.</p>}
         <button className="primary" disabled={!date} onClick={() => setStep(1)}>Siguiente</button>
       </Card>
     </Page>

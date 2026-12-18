@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { exportData, importData, loadExamples, money, profileOf, resetAll, saveProfile, supabase, uid, useDb, type Account, type Worker } from '../store'
-import { Card, Confirm, Empty, Field, Num, Page, Sheet } from '../ui'
+import { Card, Confirm, Empty, Field, Num, Page, Sheet, back } from '../ui'
 
 const blankAcc = (): Account => ({ id: uid(), alias: '', holder: '', rut: '', bank: '', type: 'Cuenta RUT', number: '', email: '' })
 const blankWorker = (): Worker => ({ id: uid(), name: '', role: '', share: 50, invest: 0 })
@@ -19,7 +19,11 @@ export default function Perfil() {
   const hasData = list('supply').length + list('product').length > 0
 
   return (
-    <Page title="Perfil" back="/">
+    <Page>
+      <header className="ptitle">
+        <button className="round" aria-label="Volver" onClick={() => back('/')}>‹</button>
+        <h1>Perfil</h1><span />
+      </header>
       <div className="center"><img className="avatar" src="/logo.png" alt="" /></div>
       <Card title="Negocio">
         {text('biz', 'Nombre del negocio')}{text('tagline', 'Descripción', 'Waffles personalizados')}

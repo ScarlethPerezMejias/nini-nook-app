@@ -20,6 +20,18 @@ const NAV = [
   { to: '/finanzas', label: 'Finanzas', icon: '💰' },
 ]
 
+const ICONS = {
+  inicio: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
+  insumos: 'M3 7l9-4 9 4-9 4-9-4zm0 0v10l9 4 9-4V7M12 11v10',
+  ventas: 'M5 4h14l-1 11H6L5 4zm0 0L4 2H2M9 20a1 1 0 100-2 1 1 0 000 2zm8 0a1 1 0 100-2 1 1 0 000 2z',
+  compras: 'M4 6h16M4 6l1.5 13h13L20 6M9 6V4h6v2M9 11v4m6-4v4',
+  finanzas: 'M4 20V10m6 10V4m6 16v-7m4 7H2',
+  perfil: 'M12 12a4 4 0 100-8 4 4 0 000 8zm-7 9c0-3.5 3-6 7-6s7 2.5 7 6',
+}
+const Icon = ({ d }: { d: string }) => (
+  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+)
+
 function Login() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -41,7 +53,7 @@ function Login() {
   )
 }
 
-export default function App() {
+function Main() {
   const { parts, query } = useRoute()
   const [session, setSession] = useState<Session | null | undefined>(supabase ? undefined : null)
   const [menu, setMenu] = useState(false)
@@ -73,7 +85,7 @@ export default function App() {
   else if (a === 'perfil') screen = <Perfil />
   else screen = <Home />
 
-  const selling = !!a
+  const selling = a === 'vender'
   return (
     <div className="shell">
       <aside className="side">
@@ -84,14 +96,25 @@ export default function App() {
       </aside>
       <div className="main">
         <header className="top">
-          <a href="#/" aria-label="Inicio"><img src="/logo.png" alt="Nini Nook" /></a>
+          {a && a !== 'perfil' ? <a href="#/" aria-label="Inicio"><img src="/ferret.png" alt="Nini Nook" /></a> : <span />}
           <button className="burger" aria-label="Abrir menú" onClick={() => setMenu(true)}><i /><i /><i /></button>
         </header>
         <main>{screen}</main>
       </div>
-      {!selling && <button className="fab" aria-label="Abrir menú" onClick={() => setMenu(true)}>+</button>}
+      {!selling && (
+        <nav className="tabbar" aria-label="Accesos rápidos">
+          <a href="#/" aria-current={!a ? 'page' : undefined}><Icon d={ICONS.inicio} />Inicio</a>
+          <a href="#/ventas" aria-current={a === 'ventas' ? 'page' : undefined}><Icon d={ICONS.ventas} />Ventas</a>
+          <a href="#/compras" aria-current={a === 'compras' ? 'page' : undefined}><Icon d={ICONS.compras} />Compras</a>
+          <button className="plus" aria-label="Abrir menú" onClick={() => setMenu(true)}>+</button>
+          <a href="#/insumos" aria-current={a === 'insumos' ? 'page' : undefined}><Icon d={ICONS.insumos} />Insumos</a>
+          <a href="#/finanzas" aria-current={a === 'finanzas' ? 'page' : undefined}><Icon d={ICONS.finanzas} />Finanzas</a>
+          <a href="#/perfil" aria-current={a === 'perfil' ? 'page' : undefined}><Icon d={ICONS.perfil} />Perfil</a>
+        </nav>
+      )}
       <Sheet open={menu} onClose={() => setMenu(false)}>
         <nav className="bigmenu">
+          <a href="#/" onClick={() => setMenu(false)}>Inicio</a>
           {NAV.map((n) => <a key={n.to} href={`#${n.to}`} onClick={() => setMenu(false)}>{n.label}</a>)}
           <a href="#/perfil">Perfil</a>
         </nav>
@@ -99,4 +122,35 @@ export default function App() {
       </Sheet>
     </div>
   )
+}
+
+/* Pantalla de carga: logo con círculo de puntos, como en el diseño */
+function Splash() {
+  const [phase, setPhase] = useState<'show' | 'fade' | 'gone'>('show')
+  useEffect(() => {
+    const a = setTimeout(() => setPhase('fade'), 1600)
+    const b = setTimeout(() => setPhase('gone'), 2000)
+    return () => { clearTimeout(a); clearTimeout(b) }
+  }, [])
+  if (phase === 'gone') return null
+  return (
+    <div className={`nn-splash ${phase}`} role="status" aria-label="Cargando Nini Nook">
+      <style>{`
+        .nn-splash{position:fixed;inset:0;z-index:100;background:#FDF6EC;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;transition:opacity .4s}
+        .nn-splash.fade{opacity:0;pointer-events:none}
+        .nn-splash img{width:min(62vw,280px);border-radius:50%;animation:nn-pop .7s ease-out both}
+        .nn-dots{position:relative;width:44px;height:44px;animation:nn-spin 1.2s steps(8) infinite}
+        .nn-dots i{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#A9826A;transform:rotate(calc(var(--n)*45deg)) translateY(-18px);opacity:calc(.25 + var(--n)*.1)}
+        @keyframes nn-pop{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+        @keyframes nn-spin{to{transform:rotate(360deg)}}
+        @media (prefers-reduced-motion:reduce){.nn-splash img,.nn-dots{animation:none}}
+      `}</style>
+      <img src="/logo.png" alt="" />
+      <div className="nn-dots" aria-hidden>{Array.from({ length: 8 }, (_, n) => <i key={n} style={{ '--n': n } as React.CSSProperties} />)}</div>
+    </div>
+  )
+}
+
+export default function App() {
+  return <><Main /><Splash /></>
 }
