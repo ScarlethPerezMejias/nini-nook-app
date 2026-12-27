@@ -8,18 +8,29 @@ export function Menus({ id, edit }: { id?: string; edit: boolean }) {
   const supplies = list('supply')
   if (id === 'nuevo') return <Editor key="n" supplies={supplies} />
   const p = products.find((x) => x.id === id)
+  if (!id) return <Entrada />
   if (id && p && edit) return <Editor key={p.id} p={p} supplies={supplies} />
   if (id && p) return <Detalle p={p} supplies={supplies} />
   return (
-    <Page title="Menús" back="/" action={<button className="round" aria-label="Crear menú" onClick={() => go('/menus/nuevo')}>+</button>}>
-      {!products.length && <Empty>Aún no tienes menús. Crea el primero con el botón +.</Empty>}
+    <Page title="Menús" back="/menus">
+      {!products.length && <Empty>Aún no hay menús.</Empty>}
       {products.map((x) => (
         <button key={x.id} className="item" onClick={() => go(`/menus/${x.id}`)}>
           <Dot name={x.name} photo={x.photo} />
           <span><b>{x.name}</b><small>{x.detail || x.recipe.map((u) => supplies.find((s) => s.id === u.supplyId)?.name).filter(Boolean).join(', ')}</small></span><b>{money(x.price)}</b>
         </button>
       ))}
-      <button className="primary sticky" onClick={() => go('/menus/nuevo')}>+ Crear menú</button>
+    </Page>
+  )
+}
+
+function Entrada() {
+  return (
+    <Page title="Menús" back="/">
+      <div className="entrada">
+        <button className="ghost white" onClick={() => go('/menus/lista')}>Ver menú</button>
+        <button className="pinkbtn" onClick={() => go('/menus/nuevo')}>+ Crear menú</button>
+      </div>
     </Page>
   )
 }
@@ -27,7 +38,7 @@ export function Menus({ id, edit }: { id?: string; edit: boolean }) {
 function Detalle({ p, supplies }: { p: Rec<'product'>; supplies: Rec<'supply'>[] }) {
   const cost = costOf(p, supplies)
   return (
-    <Page title="Menú" back="/menus">
+    <Page title="Menú" back="/menus/lista">
       <div className="photo">{p.photo ? <img src={p.photo} alt={p.name} /> : <span>imagen producto</span>}</div>
       <h2 className="big left">{p.name}</h2>
       <h3 className="price">{money(p.price)}</h3>
@@ -52,7 +63,7 @@ function Editor({ p, supplies }: { p?: Rec<'product'>; supplies: Rec<'supply'>[]
   const ok = v.name.trim() && v.price > 0
   return (
     <Page title={p ? 'Editar menú' : 'Crear menú'} back>
-      <form onSubmit={(e) => { e.preventDefault(); const { id: _i, ...data } = v as any; const nid = put('product', { ...data, name: v.name.trim(), recipe: v.recipe.filter((u) => u.supplyId && u.qty > 0) }, p?.id); go(`/menus/${nid}`) }}>
+      <form className="stack" onSubmit={(e) => { e.preventDefault(); const { id: _i, ...data } = v as any; const nid = put('product', { ...data, name: v.name.trim(), recipe: v.recipe.filter((u) => u.supplyId && u.qty > 0) }, p?.id); go(`/menus/${nid}`) }}>
         <label className="photo edit">
           {v.photo ? <img src={v.photo} alt="Foto del menú" /> : <span>Agregar foto</span>}
           <input type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) set({ photo: await photoFrom(f).catch(() => v.photo) }) }} />
@@ -78,14 +89,14 @@ function Editor({ p, supplies }: { p?: Rec<'product'>; supplies: Rec<'supply'>[]
             )
           })}
           <button type="button" className="ghost" onClick={() => set({ recipe: [...v.recipe, { supplyId: '', qty: 0 }] })}>+ Agregar ingrediente</button>
-          <Field label="Otros costos por unidad" hint="Ej: palito, salsa, bolsa"><Num value={v.extraCost} onChange={(n) => set({ extraCost: n })} /></Field>
+          <Field label="Otros costos por unidad"><Num value={v.extraCost} onChange={(n) => set({ extraCost: n })} /></Field>
           <Row label="Costo estimado" value={money(Math.round(costOf(v, supplies)))} bold />
         </Card>
         <button className="primary" disabled={!ok}>Guardar menú</button>
         {p && <button type="button" className="danger-ghost" onClick={() => setDel(true)}>Eliminar menú</button>}
         <button type="button" className="ghost" onClick={() => back('/menus')}>Cancelar</button>
       </form>
-      <Confirm open={del} danger title="¿Eliminar este menú?" text="Las ventas ya hechas se mantienen." ok="Eliminar" onOk={() => { remove(p!.id); go('/menus') }} onClose={() => setDel(false)} />
+      <Confirm open={del} danger title="¿Eliminar este menú?" text="Las ventas ya hechas se mantienen." ok="Eliminar" onOk={() => { remove(p!.id); go('/menus/lista') }} onClose={() => setDel(false)} />
     </Page>
   )
 }

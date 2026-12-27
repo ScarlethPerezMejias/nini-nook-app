@@ -20,7 +20,7 @@ export default function Insumos({ id }: { id?: string }) {
     <Page title="Insumos" back="/">
       <input className="search" type="search" placeholder="Buscar insumo…" value={q} onChange={(e) => setQ(e.target.value)} />
       <Chips<F> value={f} onChange={setF} options={[{ v: 'Todos', l: `Todos (${supplies.length})` }, { v: 'Faltan', l: `Faltan (${low.length})` }, { v: 'Suficientes', l: `Suficientes (${supplies.length - low.length})` }]} />
-      {!supplies.length && <Empty>Agrega tu primer insumo (mezcla, huevos, cajas, gas…). También puedes cargar ejemplos en Perfil.</Empty>}
+      {!supplies.length && <Empty>Aún no hay insumos.</Empty>}
       {GROUPS.concat([...new Set(shown.map((s) => s.group))].filter((g) => !GROUPS.includes(g))).map((g) => {
         const items = shown.filter((s) => s.group === g)
         if (!items.length) return null
@@ -71,7 +71,7 @@ function Ficha({ s }: { s?: Rec<'supply'> }) {
           <div className="adjust"><button className="round big" aria-label="Restar" onClick={() => adjust(-step)}>−</button><small>Lo que hay ahora, de a {num(step)} {s.unit}</small><button className="round big" aria-label="Sumar" onClick={() => adjust(step)}>+</button></div>
         </>
       )}
-      <form onSubmit={(e) => {
+      <form className="stack" onSubmit={(e) => {
         e.preventDefault()
         const id = put('supply', { ...v, name: v.name.trim() }, s?.id)
         if (!s) { const first = Number(new FormData(e.currentTarget).get('stock0') || 0); if (first > 0) put('move', { supplyId: id, qty: first, reason: 'Stock inicial', date: today() }) }

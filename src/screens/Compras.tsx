@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { money, num, put, remove, stockOf, sum, today, useDb, type BuyItem, type Rec } from '../store'
-import { Card, Chips, Empty, Field, Num, Page, Stepper, fdate } from '../ui'
+import { Card, Empty, Num, Page, Stepper, fdate } from '../ui'
 
 type Tab = 'Por comprar' | 'Compras hechas'
 type Sec = 'ya' | 'pronto' | 'mano'
@@ -52,22 +52,27 @@ export default function Compras() {
 
   return (
     <Page title="Lista de compras" back="/">
-      <Chips<Tab> value={tab} options={['Por comprar', 'Compras hechas']} onChange={setTab} />
+      <div className="seg" role="group" aria-label="Vista">
+        {(['Por comprar', 'Compras hechas'] as Tab[]).map((t) => <button key={t} className={tab === t ? 'on' : ''} aria-pressed={tab === t} onClick={() => setTab(t)}>{t}</button>)}
+      </div>
       {tab === 'Por comprar' ? (
         <>
-          <div className="stats two2"><div><small>Estimado</small><b>{money(sum(lines.filter((l) => l.sec !== 'pronto'), cost))}</b></div><div className="dark"><small>En el carro</small><b>{money(sum(inCart, cost))}</b></div></div>
+          <div className="sumcard"><div><small>Estimado</small><b>{money(sum(lines.filter((l) => l.sec !== 'pronto'), cost))}</b></div><div><small>En el carro</small><b>{money(sum(inCart, cost))}</b></div></div>
           <div className="tabs3">
             {([['ya', 'Comprar ya'], ['pronto', 'Pronto'], ['mano', 'A mano']] as const).map(([k, l]) => (
               <button key={k} className={sec === k ? 'on' : ''} aria-pressed={sec === k} onClick={() => setSec(k)}><b>{counts[k]}</b>{l}</button>
             ))}
           </div>
-          <p className="muted center small">{sec === 'ya' ? 'Ya está bajo el mínimo' : sec === 'pronto' ? 'Les queda poco, pero aguantan' : 'Lo que anotaste tú'}</p>
           {lines.filter((l) => l.sec === sec).map((l) => (
             <div key={l.key} className={`buy ${checked.includes(l.key) ? 'on' : ''}`}>
               <input type="checkbox" aria-label={`Marcar ${l.name}`} checked={checked.includes(l.key)} onChange={() => toggle(l.key)} />
               <span className="grow"><b>{l.name}</b><small>{l.sub}</small></span>
-              {l.supply && <Stepper value={l.packs} min={1} onChange={(n) => setPacks({ ...packs, [l.key]: n })} />}
-              <Num className="mini" aria-label={`Precio ${l.name}`} value={l.price} onChange={(n) => setPrice({ ...price, [l.key]: n })} />
+              {checked.includes(l.key) ? (
+                <>
+                  {l.supply && <Stepper value={l.packs} min={1} onChange={(n) => setPacks({ ...packs, [l.key]: n })} />}
+                  <Num className="mini" aria-label={`Precio ${l.name}`} value={l.price} onChange={(n) => setPrice({ ...price, [l.key]: n })} />
+                </>
+              ) : <b className="pr">{money(cost(l))}</b>}
               {l.want && <button className="round sm" aria-label="Quitar" onClick={() => remove(l.want!.id)}>×</button>}
             </div>
           ))}
@@ -81,14 +86,14 @@ export default function Compras() {
           {!lines.some((l) => l.sec === sec) && <Empty>Nada en esta sección.</Empty>}
           {msg && <Card tone="green"><p className="center">{msg}</p></Card>}
           <div className="sticky">
-            <Field label="Fecha de compra"><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+            <label className="daterow"><span>Fecha de compra</span><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
             <button className="primary" disabled={!inCart.length} onClick={finish}>Terminar compra{inCart.length ? ` (${inCart.length})` : ''}</button>
           </div>
         </>
       ) : (
         <>
           <Card tone="peach"><div className="center"><small>Gastado este mes</small><h2 className="big">{money(sum(purchases.filter((p) => p.date.startsWith(month)), (p) => p.total))}</h2></div></Card>
-          {!purchases.length && <Empty>Cuando termines una compra aparecerá aquí.</Empty>}
+          {!purchases.length && <Empty>Sin compras todavía.</Empty>}
           {purchases.map((p) => (
             <div key={p.id} className="card tight">
               <button className="item flat" aria-expanded={open === p.id} onClick={() => setOpen(open === p.id ? '' : p.id)}>

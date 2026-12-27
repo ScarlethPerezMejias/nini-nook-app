@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { money, profileOf, put, remove, sum, today, useDb } from '../store'
-import { Bars, Card, Chips, Confirm, Empty, Field, MonthNav, Num, Page, Row, Sheet, fdate } from '../ui'
+import { money, profileOf, put, remove, saveProfile, sum, today, useDb } from '../store'
+import { Bars, Card, Confirm, Empty, Field, MonthNav, Num, Page, Row, Sheet, fdate } from '../ui'
 
 type Tab = 'Resumen' | 'Movimientos' | 'Por feria'
 type Flt = 'Todo' | 'Ingresos' | 'Gastos'
@@ -13,6 +13,8 @@ export default function Finanzas() {
   const [flt, setFlt] = useState<Flt>('Todo')
   const [month, setMonth] = useState(today().slice(0, 7))
   const [form, setForm] = useState(false)
+  const [pctOpen, setPctOpen] = useState(false)
+  const [pct, setPct] = useState(20)
   const [del, setDel] = useState('')
   const [f, setF] = useState({ date: today(), concept: '', amount: 0, category: 'Puesto', dayId: '' })
   const profile = profileOf(list('profile'))
@@ -40,7 +42,9 @@ export default function Finanzas() {
   return (
     <Page title="Finanzas" back="/">
       <MonthNav month={month} onChange={setMonth} />
-      <Chips<Tab> value={tab} options={['Resumen', 'Movimientos', 'Por feria']} onChange={setTab} />
+      <div className="utabs" role="tablist">
+        {(['Resumen', 'Movimientos', 'Por feria'] as Tab[]).map((t) => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}
+      </div>
       {tab === 'Resumen' && (
         <>
           <div className="stats"><div><small>Ventas</small><b>{money(income)}</b></div><div><small>Gastos</small><b>{money(spent)}</b></div><div className="dark"><small>Ganancia</small><b>{money(profit)}</b></div></div>
@@ -58,11 +62,14 @@ export default function Finanzas() {
               <small className="muted">{opProfit >= invested ? `Ya recuperaron la inversión (+${money(opProfit - invested)})` : `Faltan ${money(invested - opProfit)} de ganancia para recuperarla`}</small>
             </Card>
           )}
-          <Card title="Reparto de ganancias">
-            {profit <= 0 ? <Empty>Este mes aún no hay ganancia para repartir.</Empty> : (
+          <Card>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+              <h2>Reparto de ganancias</h2>
+              <button type="button" style={{ background: '#E8CDB5', color: '#7A3710', fontWeight: 700, fontSize: '.85rem', padding: '6px 16px', borderRadius: 18, minHeight: 34 }} onClick={() => { setPct(profile.reinvest); setPctOpen(true) }}>Editar</button>
+            </div>
+            {profit <= 0 ? <Empty>Sin ganancia para repartir este mes.</Empty> : (
               <>
                 <Row label={`Se reinvierte (${profile.reinvest}%)`} value={money(Math.round(profit * profile.reinvest / 100))} />
-                {profile.workers.length === 0 && <p className="muted small">Agrega trabajadores y su % en <a href="#/perfil">Perfil</a> para ver el reparto.</p>}
                 {profile.workers.map((w) => <Row key={w.id} label={w.name} sub={`${w.share}%`} value={money(Math.round(totalShare ? share * w.share / totalShare : 0))} />)}
               </>
             )}
@@ -71,7 +78,9 @@ export default function Finanzas() {
       )}
       {tab === 'Movimientos' && (
         <>
-          <Chips<Flt> value={flt} options={['Todo', 'Ingresos', 'Gastos']} onChange={setFlt} />
+          <div className="mini" role="group" aria-label="Filtrar movimientos">
+            {(['Todo', 'Ingresos', 'Gastos'] as Flt[]).map((f) => <button key={f} className={flt === f ? 'on' : ''} aria-pressed={flt === f} onClick={() => setFlt(f)}>{f}</button>)}
+          </div>
           {!moves.length && <Empty>No hay movimientos en este mes.</Empty>}
           {moves.map((m) => (
             <div className="item flat" key={m.k}><span className="grow"><b>{m.title}</b><small>{fdate(m.date)} · {m.sub}</small></span><b className={m.amount < 0 ? 'bad' : 'good'}>{money(m.amount)}</b>
@@ -89,12 +98,19 @@ export default function Finanzas() {
               <Card key={d.id}>
                 <Row label={d.place || 'Sin lugar'} sub={fdate(d.date)} value={money(gain)} bold />
                 <Row label="Ventas" value={money(v)} /><Row label="Insumos usados" value={`-${money(ins)}`} /><Row label="Gastos de la feria (puesto, etc.)" value={`-${money(own)}`} />
-                <small className="muted">Margen {v ? Math.round((gain / v) * 100) : 0}% · los insumos se calculan con el costo de la receta</small>
+                <small className="muted">Margen {v ? Math.round((gain / v) * 100) : 0}%</small>
               </Card>
             )
           })}
         </>
       )}
+      <Sheet open={pctOpen} onClose={() => setPctOpen(false)} title="Reparto de ganancias">
+        <form className="stack" onSubmit={(e) => { e.preventDefault(); saveProfile({ ...profile, reinvest: Math.min(100, pct) }); setPctOpen(false) }}>
+          <Field label="% que se queda en el negocio (reinversión)"><Num value={pct} onChange={(n) => setPct(Math.min(100, n))} /></Field>
+          <button className="primary">Guardar</button>
+          <button type="button" className="ghost" onClick={() => setPctOpen(false)}>Cancelar</button>
+        </form>
+      </Sheet>
       <Sheet open={form} onClose={() => setForm(false)} title="Registrar gasto">
         <form onSubmit={(e) => { e.preventDefault(); put('expense', { date: f.date, concept: f.concept.trim(), amount: f.amount, category: f.category, dayId: f.dayId || undefined }); setForm(false); setF({ ...f, concept: '', amount: 0 }) }}>
           <Field label="Fecha"><input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} required /></Field>

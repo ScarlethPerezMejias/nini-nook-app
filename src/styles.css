@@ -116,7 +116,7 @@ input[type=file]{display:none}
 .bigmenu{display:flex;flex-direction:column;gap:2px;text-align:center}
 .bigmenu a{font:600 1.5rem var(--f);text-decoration:none;padding:10px;border-radius:14px}
 .bigmenu a:active{background:var(--blush)}
-.receipt{background:#fff;border:1.5px solid var(--line);border-radius:6px 6px 20px 20px;padding:18px 16px;display:flex;flex-direction:column;gap:8px;font-family:ui-monospace,'Courier New',monospace;font-size:.88rem;box-shadow:0 6px 18px #7a37101a}
+.receipt{background:#fff;border:1.5px solid var(--line);border-radius:6px 6px 20px 20px;padding:18px 16px;display:flex;flex-direction:column;gap:8px;font-family:var(--b);font-weight:600;font-size:.95rem;box-shadow:0 6px 18px #7a37101a}
 .receipt h1{text-align:center;font-size:1.6rem}
 .rline{display:flex;justify-content:space-between;gap:10px}.rline small{font-size:.75rem}
 .rtotal{display:flex;justify-content:space-between;align-items:baseline;font-weight:800;font-size:1.5rem;font-family:var(--f);color:var(--brown)}
@@ -159,3 +159,29 @@ input[type=file]{display:none}
  #receipt{position:absolute;left:0;top:0;width:100%;box-shadow:none;border:0}.noprint,.fab,.tabbar{display:none!important}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.line b.plain{display:block;font-family:var(--b);font-weight:700;color:var(--ink)}
+
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg button{min-height:48px;border-radius:24px;border:2px solid var(--line);background:var(--card);color:var(--brown);font:600 .95rem var(--f)}
+.seg button.on{background:var(--blush);border-color:var(--tan)}
+.sumcard{display:grid;grid-template-columns:1fr 1fr;background:var(--peach);border-radius:22px;padding:14px 10px;text-align:center}
+.sumcard small{color:var(--mid)}.sumcard b{font:600 1.6rem var(--f);color:var(--brown);display:block}
+.tabs3 button{border-radius:18px}.tabs3 button.on{border-color:var(--tan)}.tabs3 button.on b{color:var(--bad)}
+.buy .pr{font:600 1rem var(--f);color:var(--brown);margin-left:auto}
+.daterow{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;font:700 .9rem var(--b);color:var(--brown)}
+
+.receipt small{font-size:.8rem;font-weight:600}
+
+.entrada{display:flex;flex-direction:column;gap:16px;margin-top:40px}
+.entrada .ghost{min-height:58px;font-size:1.1rem}
+.pinkbtn{display:block;width:100%;min-height:58px;border-radius:29px;background:var(--blush);color:var(--brown);font:600 1.1rem var(--f)}
+
+.stack{display:flex;flex-direction:column;gap:12px}
+
+.utabs{display:flex;gap:4px;border-bottom:2px solid var(--line)}
+.utabs button{flex:1;padding:10px 4px;font:600 .95rem var(--f);color:var(--mid);border-bottom:3px solid transparent;margin-bottom:-2px}
+.utabs button.on{color:var(--brown);border-color:var(--brown)}
+.mini{display:flex;gap:18px;font:600 .9rem var(--f)}
+.mini button{padding:4px 0;color:var(--mid);border-bottom:2px solid transparent}
+.mini button.on{color:var(--brown);border-color:var(--pink)}

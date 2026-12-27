@@ -33,14 +33,13 @@ export function Iniciar() {
       <Card>
         <Field label="Fecha"><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
         <Field label="Lugar"><input value={place} placeholder="Ej: Feria friki, Av. Lala 123" onChange={(e) => setPlace(e.target.value)} /></Field>
-        <Field label="Caja inicial" hint="Plata en efectivo con que parten (para dar vuelto)"><Num value={cash0} onChange={setCash0} /></Field>
+        <Field label="Caja inicial"><Num value={cash0} onChange={setCash0} /></Field>
         {workers.length > 0 && (
           <Field label="¿Quién trabaja hoy?">
             <div className="chips">{workers.map((w) => <button type="button" key={w.id} className={team.includes(w.id) ? 'on' : ''} aria-pressed={team.includes(w.id)}
               onClick={() => setCrew(team.includes(w.id) ? team.filter((x) => x !== w.id) : [...team, w.id])}>{w.name}</button>)}</div>
           </Field>
         )}
-        {!workers.length && !profile.accounts.length && <p className="muted small">Tip: en Perfil puedes anotar a los trabajadores y tus cuentas para transferir.</p>}
         <button className="primary" disabled={!date} onClick={() => setStep(1)}>Siguiente</button>
       </Card>
     </Page>
@@ -49,7 +48,6 @@ export function Iniciar() {
     <Page title="Seleccionar menús" back>
       {!products.length ? <Empty>Primero crea tus menús en <a href="#/menus/nuevo">Menús</a>.</Empty> : (
         <>
-          <p className="muted center">Toca para elegir qué vendes hoy</p>
           <div className="picklist">
             {products.map((p) => {
               const on = menus.includes(p.id)
@@ -129,7 +127,7 @@ export function Vender({ id }: { id: string }) {
       <button className="logtoggle" aria-expanded={log} onClick={() => setLog(!log)}><span className={`chev ${log ? 'up' : ''}`}>⌄</span>Registro del día ({sales.length})</button>
       {log && (
         <Card>
-          {!sales.length && <Empty>Todavía no hay ventas.</Empty>}
+          {!sales.length && <Empty>Sin ventas todavía.</Empty>}
           {[...sales].sort((a, b) => b.at - a.at).map((s) => (
             <div className="line" key={s.id}>
               <span>{s.qty} × {s.name}<small>{timeOf(s.at)} · {s.pay.toLowerCase()}{s.account ? ` (${s.account})` : ''}</small></span>
@@ -148,7 +146,6 @@ export function Vender({ id }: { id: string }) {
         {pay === 'Transferencia' && (
           <div className="accounts">
             <h3>Cuenta</h3>
-            {profile.accounts.length === 0 && <p className="muted small">Aún no tienes cuentas. Agrégalas en <a href="#/perfil">Perfil</a> o escribe una abajo.</p>}
             <Chips value={acc} options={[...profile.accounts.map((a) => ({ v: a.id, l: a.alias })), { v: 'otro', l: 'otro' }]} onChange={setAcc} label="Cuenta" />
             {acc === 'otro' || !profile.accounts.length
               ? <Field label="Agregar datos manualmente"><input value={manual} placeholder="Nombre o banco" onChange={(e) => setManual(e.target.value)} /></Field>
@@ -223,7 +220,6 @@ export function Detalle({ id, fromHist }: { id: string; fromHist: boolean }) {
         <div className="rline small"><span>Efectivo esperado en caja</span><b>{money(day.cash0 + byPay(sales, 'Efectivo'))}</b></div>
         {day.counted !== undefined && <div className="rline small"><span>Efectivo contado</span><b>{money(day.counted)}</b></div>}
         {day.notes && <p className="small center">“{day.notes}”</p>}
-        <p className="tiny center">Detalle de control interno. No reemplaza la boleta electrónica del SII.</p>
       </article>
       <div className="btnrow noprint">
         <button className="dark" onClick={() => window.print()}>Imprimir</button>

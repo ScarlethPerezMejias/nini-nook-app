@@ -15,7 +15,7 @@ export type Kinds = {
   expense: { date: string; concept: string; amount: number; category: string; dayId?: string; purchaseId?: string }
   purchase: { date: string; items: BuyItem[]; total: number }
   want: { name: string; price: number }
-  profile: { biz: string; tagline: string; phone: string; instagram: string; city: string; budget0: number; budgetNote: string; reinvest: number; workers: Worker[]; accounts: Account[] }
+  profile: { biz: string; tagline: string; phone: string; phones?: string[]; instagram: string; city: string; budget0: number; budgetNote: string; reinvest: number; workers: Worker[]; accounts: Account[] }
 }
 export type Kind = keyof Kinds
 export type Rec<K extends Kind = Kind> = Kinds[K] & { id: string }
@@ -36,12 +36,14 @@ function load(): { rows: Record<string, Row>; cursor: string } {
 
 let db = load()
 let status = supabase ? 'Conectando' : 'Solo en este dispositivo'
-let snapshot = { rows: db.rows, status }
+let storageFailed = false
+const shown = () => (storageFailed ? `${status} · No se pudo guardar en el dispositivo` : status)
+let snapshot = { rows: db.rows, status: shown() }
 const listeners = new Set<() => void>()
 
 function emit() {
-  try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { status = 'No se pudo guardar en el dispositivo' }
-  snapshot = { rows: db.rows, status }
+  try { localStorage.setItem(KEY, JSON.stringify(db)); storageFailed = false } catch { storageFailed = true }
+  snapshot = { rows: db.rows, status: shown() }
   listeners.forEach((l) => l())
 }
 
@@ -53,7 +55,17 @@ export function useDb() {
   return { list, status, pending }
 }
 
-export function put<K extends Kind>(kind: K, data: Kinds[K], id: string = crypto.randomUUID()) {
+export function uid(): string {
+  const c = globalThis.crypto as Crypto | undefined
+  if (c?.randomUUID) return c.randomUUID()
+  const b = new Uint8Array(16)
+  if (c?.getRandomValues) c.getRandomValues(b); else for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256)
+  b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128
+  const h = [...b].map(x => x.toString(16).padStart(2, '0')).join('')
+  return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`
+}
+
+export function put<K extends Kind>(kind: K, data: Kinds[K], id: string = uid()) {
   const { id: _, ...clean } = data as any
   db = { ...db, rows: { ...db.rows, [id]: { id, kind, data: clean, deleted: false, updated_at: Date.now(), dirty: true } } }
   emit()
@@ -103,8 +115,9 @@ export async function sync() {
       if (data.length < 1000) break
     }
     status = 'Sincronizado'
-  } catch {
-    status = 'Sin conexión, guardado en el dispositivo'
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : (e as { message?: string })?.message
+    status = navigator.onLine ? `Error al sincronizar: ${msg ?? 'desconocido'}` : 'Sin conexión, guardado en el dispositivo'
   } finally {
     syncing = false
     emit()
@@ -117,7 +130,12 @@ if (supabase) {
   setInterval(() => void sync(), 15_000)
 }
 
+const BK = 'nini-nook-last-backup'
+export const lastBackup = () => { try { return Number(localStorage.getItem(BK)) || 0 } catch { return 0 } }
+try { void navigator.storage?.persist?.() } catch { /* sin soporte */ }
+
 export function exportData() {
+  try { localStorage.setItem(BK, String(Date.now())) } catch { /* sin almacenamiento */ }
   const a = document.createElement('a')
   a.href = URL.createObjectURL(new Blob([JSON.stringify(db.rows)], { type: 'application/json' }))
   a.download = `nini-nook-respaldo-${today()}.json`
@@ -152,9 +170,8 @@ export function costOf(p: Kinds['product'], supplies: Rec<'supply'>[]) {
   })
 }
 
-export const uid = () => crypto.randomUUID()
 export const PROFILE_ID = 'profile'
-export const emptyProfile: Kinds['profile'] = { biz: 'Nini Nook', tagline: 'Waffles personalizados', phone: '', instagram: '', city: '', budget0: 0, budgetNote: '', reinvest: 20, workers: [], accounts: [] }
+export const emptyProfile: Kinds['profile'] = { biz: 'Nini Nook', tagline: 'Waffles personalizados', phone: '', phones: [], instagram: '', city: '', budget0: 0, budgetNote: '', reinvest: 20, workers: [], accounts: [] }
 export function profileOf(rows: Rec<'profile'>[]) { return { ...emptyProfile, ...(rows[0] ?? {}) } as Kinds['profile'] }
 export const saveProfile = (p: Kinds['profile']) => put('profile', p, PROFILE_ID)
 
